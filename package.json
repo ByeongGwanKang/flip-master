@@ -1,0 +1,44 @@
+{
+  "name": "apps-in-toss-flip-game",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "test": "vitest run",
+    "preview": "vite preview",
+    "ait:build": "ait build",
+    "ait:deploy": "ait deploy",
+    "android:add": "cap add android",
+    "android:sync": "npm run build && cap sync android",
+    "android:open": "cap open android",
+    "android:build:debug": "cd android && .\\gradlew.bat assembleDebug",
+    "android:build:release": "cd android && .\\gradlew.bat bundleRelease"
+  },
+  "dependencies": {
+    "@apps-in-toss/web-framework": "^2.9.2",
+    "@capacitor/core": "^6.2.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^6.2.1",
+    "@capacitor/cli": "^6.2.1",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "jsdom": "^29.1.1",
+    "vitest": "^4.1.9"
+  },
+  "overrides": {
+    "@babel/core": "7.29.7",
+    "@fastify/middie": "9.3.2",
+    "fastify": "5.8.5",
+    "find-my-way": "9.6.0",
+    "fast-uri": "3.1.2",
+    "tar": "7.5.17"
+  }
+}

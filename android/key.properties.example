@@ -1,0 +1,4 @@
+storeFile=C:\\path\\to\\flip-master-release.jks
+storePassword=replace-with-keystore-password
+keyAlias=flip-master
+keyPassword=replace-with-key-password

@@ -1,0 +1,12 @@
+node_modules
+dist
+.vite
+.granite
+.superpowers
+*.ait
+*.local
+vite-dev*.log
+vite-dev.pid
+*.jks
+*.keystore
+android/key.properties
