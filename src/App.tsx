@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { LEADERBOARD_ENABLED } from './config/appTarget';
 import { GAME_SECONDS, HANDLE_END, HANDLE_START, PAN_HOME_BOTTOM_OFFSET, PAN_SURFACE_Y } from './game/constants';
 import { calculateGestureBonus, calculatePanHomeX, clamp, clampPanX, createRoundOrder, pushGestureSample, resetBodies } from './game/physics';
 import { calculateScoreDelta, getLandingShakeLevel, makeRoundResult } from './game/scoring';
@@ -578,6 +579,9 @@ export default function App() {
   }, []);
 
   const openLeaderboard = useCallback(() => {
+    if (!LEADERBOARD_ENABLED) {
+      return;
+    }
     refreshLeaderboard();
     setLeaderboardOpen(true);
   }, [refreshLeaderboard]);
@@ -598,7 +602,9 @@ export default function App() {
     (finalScore: number) => {
       setPhase('gameOver');
       setHighScore(updateHighScore(finalScore));
-      refreshLeaderboard();
+      if (LEADERBOARD_ENABLED) {
+        refreshLeaderboard();
+      }
     },
     [refreshLeaderboard],
   );
@@ -676,6 +682,9 @@ export default function App() {
   );
 
   const handleSubmitScore = useCallback(async () => {
+    if (!LEADERBOARD_ENABLED) {
+      return;
+    }
     setIsSubmittingScore(true);
     setSubmitMessage('');
     try {
@@ -723,9 +732,11 @@ export default function App() {
               <button className="primary-action" onClick={startGame}>
                 시작하기
               </button>
-              <button className="secondary-action" onClick={openLeaderboard}>
-                리더보드
-              </button>
+              {LEADERBOARD_ENABLED && (
+                <button className="secondary-action" onClick={openLeaderboard}>
+                  리더보드
+                </button>
+              )}
             </div>
           )}
           {particles.length > 0 && (
@@ -759,15 +770,19 @@ export default function App() {
               <span>게임 종료</span>
               <strong>{score.toLocaleString()}점</strong>
               <p>최고 점수 {highScore.toLocaleString()}점</p>
-              <div className="quota-pill">오늘 등록 {quota.remaining}/{quota.limit}회</div>
+              {LEADERBOARD_ENABLED && <div className="quota-pill">오늘 등록 {quota.remaining}/{quota.limit}회</div>}
               {submitMessage && <small>{submitMessage}</small>}
               <div className="result-actions">
-                <button className="primary-action" onClick={handleSubmitScore} disabled={isSubmittingScore || quota.remaining <= 0}>
-                  {isSubmittingScore ? '등록 중' : '리더보드 등록'}
-                </button>
-                <button className="secondary-action" onClick={openLeaderboard}>
-                  리더보드
-                </button>
+                {LEADERBOARD_ENABLED && (
+                  <>
+                    <button className="primary-action" onClick={handleSubmitScore} disabled={isSubmittingScore || quota.remaining <= 0}>
+                      {isSubmittingScore ? '등록 중' : '리더보드 등록'}
+                    </button>
+                    <button className="secondary-action" onClick={openLeaderboard}>
+                      리더보드
+                    </button>
+                  </>
+                )}
                 <button className="ghost-action" onClick={startGame}>
                   다시 하기
                 </button>
@@ -776,7 +791,7 @@ export default function App() {
           )}
         </section>
 
-        {leaderboardOpen && (
+        {LEADERBOARD_ENABLED && leaderboardOpen && (
           <section className="modal-backdrop" aria-label="리더보드 창">
             <div className="leaderboard-modal">
               <div className="modal-header">

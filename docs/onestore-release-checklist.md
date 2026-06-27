@@ -18,11 +18,13 @@ Confirm the final package ID before uploading to ONE store. Package IDs are pain
 ## Build Commands
 
 ```powershell
-npm run build
+npm run build:onestore
 npm run android:sync
 npm run android:build:debug
 npm run android:build:release
 ```
+
+The ONE store target uses `VITE_APP_TARGET=onestore`, which removes leaderboard UI and score submission while keeping local high-score storage.
 
 `android:build:release` requires a local JDK, Android SDK, and release signing configuration. The build intentionally fails when `android/key.properties` is missing, so an unsigned release AAB is not uploaded by mistake.
 
@@ -55,12 +57,13 @@ Then update `android/key.properties` with the real keystore path, passwords, and
 - Privacy policy URL, if required by the console
 - Customer support email/URL
 - Test account information, if the console requires it
-- Notes that the game has no payment, login, ads, or external network dependency unless that changes
+- Notes that the game has no payment, login, ads, leaderboard, or external network dependency unless that changes
 
 ## QA Before Upload
 
 - Install debug or release package on a physical Android device.
-- Verify start, play, game over, restart, and leaderboard fallback behavior.
+- Verify start, play, game over, restart, and local high-score behavior.
+- Verify leaderboard buttons, leaderboard modal, and score submission controls are not visible in the ONE store build.
 - Verify touch input does not scroll or zoom the WebView.
 - Verify portrait layout and safe area on small and tall screens.
 - Verify offline launch works because assets are bundled locally.
@@ -69,7 +72,7 @@ Then update `android/key.properties` with the real keystore path, passwords, and
 ```powershell
 npm test
 npm audit --audit-level=critical
-npm run build
+npm run build:onestore
 npm run android:sync
 ```
 

@@ -4,6 +4,7 @@
 
 - [ ] `npm test` passes
 - [ ] `npm run build` passes
+- [ ] `npm run build:onestore` passes
 - [ ] `npm run ait:build` passes and creates `flip-master.ait`
 - [ ] `.ait` unpacked size is under the current Apps in Toss limit
 - [ ] `.\scripts\start-dev.ps1` serves `http://127.0.0.1:5173/`
@@ -11,7 +12,7 @@
 
 ## Mobile Gameplay
 
-- [ ] Ready, gameplay, game-over, and leaderboard views do not overlap in portrait mobile viewport
+- [ ] Ready, gameplay, game-over, and leaderboard-enabled views do not overlap in portrait mobile viewport
 - [ ] Pinch zoom is disabled
 - [ ] 1 o'clock handle snap launches food naturally
 - [ ] 11 o'clock handle snap launches food naturally
@@ -35,6 +36,14 @@
 - [ ] Local fallback leaderboard stores and sorts scores descending
 - [ ] SDK-free local environment handles leaderboard submission fallback without breaking gameplay
 
+## ONE Store Target
+
+- [ ] `npm run build:onestore` creates a build with `VITE_APP_TARGET=onestore`
+- [ ] Ready screen does not show a leaderboard button
+- [ ] Game-over screen does not show leaderboard registration, leaderboard navigation, or submission quota
+- [ ] Game-over screen still shows final score, high score, and restart
+- [ ] Android sync uses the ONE store web target before packaging
+
 ## Platform Readiness
 
 - [ ] `granite.config.ts` app name matches `flip-master`
@@ -45,5 +54,5 @@
 - [ ] Blocked localStorage still allows the game-over screen to render
 - [ ] `src/integrations/leaderboard.ts` remains the score submission adapter boundary
 - [ ] `src/integrations/feedback.ts` remains the sound/haptic adapter boundary
-- [ ] The app has no ads, payment, login, or unnecessary external network dependency in the ONE store review build
+- [ ] The app has no ads, payment, login, leaderboard, or unnecessary external network dependency in the ONE store review build
 - [ ] ONE store and Apps in Toss integrations can be attached by changing adapters without changing core gameplay

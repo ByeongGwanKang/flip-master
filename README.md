@@ -22,6 +22,7 @@ Open `http://127.0.0.1:5173/` on the development machine. On a phone, use the PC
 ```bash
 npm test
 npm run build
+npm run build:onestore
 npm run ait:build
 ```
 
@@ -29,11 +30,12 @@ Before release, complete the mobile QA checklist in [docs/qa-checklist.md](docs/
 
 ## Leaderboard
 
-- The ready screen and game-over screen both expose the in-game leaderboard.
-- Scores are submitted only when the player taps the game-over `리더보드 등록` button.
-- Each player gets 3 leaderboard submissions per day by default.
 - Ads are intentionally not included.
-- Leaderboard integration is kept behind a platform adapter, not an Apps in Toss-only code path.
+- Leaderboard integration is controlled by `VITE_APP_TARGET`.
+- `local` and `apps-in-toss` builds expose the in-game leaderboard.
+- `onestore` builds hide leaderboard UI and keep only local high-score storage.
+- Scores are submitted only when the player taps the game-over `리더보드 등록` button.
+- Each leaderboard-enabled build gets 3 submissions per day by default.
 
 ## Apps in Toss Release
 
@@ -45,6 +47,7 @@ npm run ait:deploy
 ```
 
 `npm run ait:build` creates `flip-master.ait` for upload in the Apps in Toss console. After upload, run at least one QR or sandbox console test so the review request button is enabled.
+The Apps in Toss packaging command builds with `VITE_APP_TARGET=apps-in-toss`.
 
 The current dependency tree has no critical audit vulnerabilities. Remaining high audit findings come from the Apps in Toss/React Native CLI compatibility chain and should be tracked until an upstream platform package update is available.
 
@@ -59,12 +62,14 @@ The game has a Capacitor 6 Android wrapper for ONE store review before the Apps 
 - Release target: signed AAB or APK
 
 ```bash
+npm run build:onestore
 npm run android:sync
 npm run android:build:debug
 npm run android:build:release
 ```
 
 Android package builds require JDK 17, Android SDK, and release signing configuration. See [docs/onestore-release-checklist.md](docs/onestore-release-checklist.md) for the ONE store submission checklist and remaining blockers.
+`npm run android:sync` uses the ONE store web target, so leaderboard UI is excluded from the Android package.
 
 ## Integration Points
 

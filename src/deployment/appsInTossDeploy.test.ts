@@ -20,6 +20,7 @@ describe('Apps in Toss deployment configuration', () => {
       '@apps-in-toss/web-framework': expect.any(String),
     });
     expect(packageJson.scripts).toMatchObject({
+      'build:apps-in-toss': 'tsc && vite build --mode apps-in-toss',
       'ait:build': 'ait build',
       'ait:deploy': 'ait deploy',
     });
@@ -41,7 +42,7 @@ describe('Apps in Toss deployment configuration', () => {
     expect(config).toContain("icon: 'flip-master'");
     expect(config).toContain('permissions: []');
     expect(config).toContain("dev: 'vite --host 127.0.0.1'");
-    expect(config).toContain("build: 'vite build'");
+    expect(config).toContain("build: 'vite build --mode apps-in-toss'");
     expect(config).toContain('pullToRefreshEnabled: false');
     expect(config).toContain("overScrollMode: 'never'");
     expect(config).toContain('allowsBackForwardNavigationGestures: false');

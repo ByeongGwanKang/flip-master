@@ -1,3 +1,4 @@
+import { LEADERBOARD_ENABLED } from '../config/appTarget';
 import { HIGH_SCORE_KEY } from '../game/constants';
 
 export const LEADERBOARD_ENTRIES_KEY = 'flip-master-leaderboard-entries';
@@ -32,7 +33,6 @@ type GenericLeaderboardProvider = {
 declare global {
   interface Window {
     AppsInToss?: GenericLeaderboardProvider;
-    OneStoreGame?: GenericLeaderboardProvider;
     FlipMasterLeaderboard?: {
       submitScore?: (score: number) => void | Promise<void>;
     };
@@ -82,14 +82,23 @@ function writeStoredQuota(quota: StoredQuota) {
 }
 
 function resolveSubmitProvider() {
-  return (
-    window.FlipMasterLeaderboard?.submitScore ??
-    window.OneStoreGame?.leaderboard?.submitScore ??
-    window.AppsInToss?.leaderboard?.submitScore
-  );
+  return window.FlipMasterLeaderboard?.submitScore ?? window.AppsInToss?.leaderboard?.submitScore;
+}
+
+export function isLeaderboardEnabled() {
+  return LEADERBOARD_ENABLED;
 }
 
 export function getLeaderboardQuota(): LeaderboardQuota {
+  if (!isLeaderboardEnabled()) {
+    return {
+      date: todayKey(),
+      used: 0,
+      limit: 0,
+      remaining: 0,
+    };
+  }
+
   const quota = readStoredQuota();
   const remaining = Math.max(0, DAILY_LEADERBOARD_SUBMISSIONS - quota.used);
 
@@ -101,6 +110,10 @@ export function getLeaderboardQuota(): LeaderboardQuota {
 }
 
 export function readLeaderboardEntries() {
+  if (!isLeaderboardEnabled()) {
+    return [];
+  }
+
   return readJSON<LeaderboardEntry[]>(LEADERBOARD_ENTRIES_KEY, [])
     .filter((entry) => Number.isFinite(entry.score))
     .sort((a, b) => b.score - a.score || new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime())
@@ -108,6 +121,15 @@ export function readLeaderboardEntries() {
 }
 
 export async function submitScore(score: number) {
+  if (!isLeaderboardEnabled()) {
+    return {
+      ok: false,
+      reason: '이 빌드에서는 리더보드를 사용하지 않아요.',
+      quota: getLeaderboardQuota(),
+      entries: [],
+    };
+  }
+
   const quota = getLeaderboardQuota();
 
   if (quota.remaining <= 0) {

@@ -13,7 +13,7 @@ export default defineConfig({
     port: 5173,
     commands: {
       dev: 'vite --host 127.0.0.1',
-      build: 'vite build',
+      build: 'vite build --mode apps-in-toss',
     },
   },
   webViewProps: {

@@ -6,12 +6,14 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "build:onestore": "tsc && vite build --mode onestore",
+    "build:apps-in-toss": "tsc && vite build --mode apps-in-toss",
     "test": "vitest run",
     "preview": "vite preview",
     "ait:build": "ait build",
     "ait:deploy": "ait deploy",
     "android:add": "cap add android",
-    "android:sync": "npm run build && cap sync android",
+    "android:sync": "npm run build:onestore && cap sync android",
     "android:open": "cap open android",
     "android:build:debug": "cd android && .\\gradlew.bat assembleDebug",
     "android:build:release": "cd android && .\\gradlew.bat bundleRelease"

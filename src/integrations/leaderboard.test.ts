@@ -11,10 +11,10 @@ import {
 describe('leaderboard adapter', () => {
   afterEach(() => {
     delete window.FlipMasterLeaderboard;
-    delete window.OneStoreGame;
     delete window.AppsInToss;
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+    vi.resetModules();
   });
 
   it('keeps lower scores from replacing the local high score', () => {
@@ -63,6 +63,22 @@ describe('leaderboard adapter', () => {
     await submitScore(777);
 
     expect(submit).toHaveBeenCalledWith(777);
+  });
+
+  it('disables leaderboard submissions for the ONE store target', async () => {
+    vi.stubEnv('VITE_APP_TARGET', 'onestore');
+    vi.resetModules();
+    const { getLeaderboardQuota, readLeaderboardEntries, submitScore } = await import('./leaderboard');
+
+    const result = await submitScore(777);
+
+    expect(result).toMatchObject({
+      ok: false,
+      reason: '이 빌드에서는 리더보드를 사용하지 않아요.',
+      entries: [],
+    });
+    expect(getLeaderboardQuota()).toMatchObject({ limit: 0, remaining: 0 });
+    expect(readLeaderboardEntries()).toEqual([]);
   });
 
   it('keeps gameplay safe when localStorage reads or writes fail', () => {
