@@ -59,6 +59,8 @@ Then update `android/key.properties` with the real keystore path, passwords, and
 - Test account information, if the console requires it
 - Notes that the game has no payment, login, ads, leaderboard, or external network dependency unless that changes
 
+Use [docs/onestore-submission-fields.md](onestore-submission-fields.md) for the Korean sales-info copy, keyword list, binary status, and required asset filenames.
+
 ## QA Before Upload
 
 - Install debug or release package on a physical Android device.
@@ -79,5 +81,6 @@ npm run android:sync
 ## Known Blockers
 
 - Release signing is not configured until `android/key.properties` is created from the local keystore values.
+- Capacitor 6.x is kept for JDK 17 compatibility. `npm audit --audit-level=critical` passes, but high audit findings remain in `@capacitor/cli`/`tar` and the Apps in Toss compatibility chain. The clean upgrade path is JDK 21 plus Capacitor 8.x, followed by Android sync/build verification.
 - Actual ONE store upload requires developer console access and account/business metadata.
 - Apps in Toss still requires its own `.ait` upload, console test, review request, approval, and release after ONE store review is complete.

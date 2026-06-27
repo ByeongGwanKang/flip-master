@@ -4,9 +4,12 @@ dist
 .granite
 .superpowers
 *.ait
+*.apk
+*.aab
 *.local
 vite-dev*.log
 vite-dev.pid
 *.jks
 *.keystore
 android/key.properties
+store-assets/

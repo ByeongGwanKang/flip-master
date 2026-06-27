@@ -4,7 +4,7 @@ import { GAME_SECONDS, HANDLE_END, HANDLE_START, PAN_HOME_BOTTOM_OFFSET, PAN_SUR
 import { calculateGestureBonus, calculatePanHomeX, clamp, clampPanX, createRoundOrder, pushGestureSample, resetBodies } from './game/physics';
 import { calculateScoreDelta, getLandingShakeLevel, makeRoundResult } from './game/scoring';
 import type { DebugInfo as RoundSnapshot, FoodBody, GamePhase, GripState, Judgement, Order, PanBody, RoundResult } from './game/types';
-import { playFeedback, triggerHaptic } from './integrations/feedback';
+import { playFeedback, playUiSound, triggerHaptic } from './integrations/feedback';
 import {
   getLeaderboardQuota,
   readHighScore,
@@ -558,6 +558,8 @@ function GameCanvas({
 }
 
 export default function App() {
+  const scoreSubmittedRef = useRef(false);
+  const scoreSubmittingRef = useRef(false);
   const [phase, setPhase] = useState<GamePhase>('ready');
   const [score, setScore] = useState(0);
   const [combo, setCombo] = useState(0);
@@ -572,6 +574,7 @@ export default function App() {
   const [quota, setQuota] = useState<LeaderboardQuota>(() => getLeaderboardQuota());
   const [submitMessage, setSubmitMessage] = useState('');
   const [isSubmittingScore, setIsSubmittingScore] = useState(false);
+  const [scoreSubmittedThisGame, setScoreSubmittedThisGame] = useState(false);
 
   const refreshLeaderboard = useCallback(() => {
     setLeaderboardEntries(readLeaderboardEntries());
@@ -582,11 +585,13 @@ export default function App() {
     if (!LEADERBOARD_ENABLED) {
       return;
     }
+    playUiSound('button');
     refreshLeaderboard();
     setLeaderboardOpen(true);
   }, [refreshLeaderboard]);
 
   const startGame = useCallback(() => {
+    playUiSound('start');
     setScore(0);
     setCombo(0);
     setRoundCount(0);
@@ -594,12 +599,16 @@ export default function App() {
     setFeedback(null);
     setParticles([]);
     setSubmitMessage('');
+    setScoreSubmittedThisGame(false);
+    scoreSubmittedRef.current = false;
+    scoreSubmittingRef.current = false;
     setOrder(createRoundOrder(0));
     setPhase('playing');
   }, []);
 
   const finishGame = useCallback(
     (finalScore: number) => {
+      playUiSound('gameOver');
       setPhase('gameOver');
       setHighScore(updateHighScore(finalScore));
       if (LEADERBOARD_ENABLED) {
@@ -659,6 +668,9 @@ export default function App() {
       if (result.result !== '-') {
         playFeedback(result.result);
       }
+      if (scoreOutcome.nextCombo > 1) {
+        playUiSound('combo');
+      }
       triggerHaptic(result.success ? 'success' : 'warning');
       setScore((current) => current + scoreOutcome.scoreDelta);
       setCombo(scoreOutcome.nextCombo);
@@ -682,9 +694,11 @@ export default function App() {
   );
 
   const handleSubmitScore = useCallback(async () => {
-    if (!LEADERBOARD_ENABLED) {
+    if (!LEADERBOARD_ENABLED || scoreSubmittedRef.current || scoreSubmittingRef.current) {
       return;
     }
+    scoreSubmittingRef.current = true;
+    playUiSound('button');
     setIsSubmittingScore(true);
     setSubmitMessage('');
     try {
@@ -692,7 +706,12 @@ export default function App() {
       setLeaderboardEntries(result.entries);
       setQuota(result.quota);
       setSubmitMessage(result.ok ? '리더보드에 등록했어요.' : result.reason ?? '리더보드에 등록하지 못했어요.');
+      if (result.ok) {
+        scoreSubmittedRef.current = true;
+        setScoreSubmittedThisGame(true);
+      }
     } finally {
+      scoreSubmittingRef.current = false;
       setIsSubmittingScore(false);
     }
   }, [score]);
@@ -775,8 +794,12 @@ export default function App() {
               <div className="result-actions">
                 {LEADERBOARD_ENABLED && (
                   <>
-                    <button className="primary-action" onClick={handleSubmitScore} disabled={isSubmittingScore || quota.remaining <= 0}>
-                      {isSubmittingScore ? '등록 중' : '리더보드 등록'}
+                    <button
+                      className="primary-action"
+                      onClick={handleSubmitScore}
+                      disabled={isSubmittingScore || scoreSubmittedThisGame || quota.remaining <= 0}
+                    >
+                      {isSubmittingScore ? '등록 중' : scoreSubmittedThisGame ? '등록 완료' : '리더보드 등록'}
                     </button>
                     <button className="secondary-action" onClick={openLeaderboard}>
                       리더보드
