@@ -1,7 +1,17 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const appsInTossSdk = vi.hoisted(() => ({
+  isMinVersionSupported: vi.fn(() => false),
+  openGameCenterLeaderboard: vi.fn(() => Promise.resolve()),
+  submitGameCenterLeaderBoardScore: vi.fn(() => Promise.resolve({ statusCode: 'SUCCESS' })),
+}));
+
+vi.mock('@apps-in-toss/web-framework', () => appsInTossSdk);
+
 import {
   DAILY_LEADERBOARD_SUBMISSIONS,
   getLeaderboardQuota,
+  openLeaderboardView,
   readHighScore,
   readLeaderboardEntries,
   submitScore,
@@ -12,6 +22,11 @@ describe('leaderboard adapter', () => {
   afterEach(() => {
     delete window.FlipMasterLeaderboard;
     delete window.AppsInToss;
+    delete window.ReactNativeWebView;
+    appsInTossSdk.isMinVersionSupported.mockReturnValue(false);
+    appsInTossSdk.openGameCenterLeaderboard.mockResolvedValue(undefined);
+    appsInTossSdk.submitGameCenterLeaderBoardScore.mockResolvedValue({ statusCode: 'SUCCESS' });
+    vi.clearAllMocks();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
     vi.resetModules();
@@ -63,6 +78,52 @@ describe('leaderboard adapter', () => {
     await submitScore(777);
 
     expect(submit).toHaveBeenCalledWith(777);
+  });
+
+  it('submits scores through Apps in Toss Game Center when supported', async () => {
+    vi.stubEnv('VITE_APP_TARGET', 'apps-in-toss');
+    vi.resetModules();
+    appsInTossSdk.isMinVersionSupported.mockReturnValue(true);
+    window.ReactNativeWebView = { postMessage: vi.fn() };
+    const { submitScore } = await import('./leaderboard');
+
+    const result = await submitScore(777);
+
+    expect(result.ok).toBe(true);
+    expect(appsInTossSdk.submitGameCenterLeaderBoardScore).toHaveBeenCalledWith({ score: '777' });
+    expect(readLeaderboardEntries()[0]).toMatchObject({ score: 777 });
+  });
+
+  it('does not consume quota when Apps in Toss Game Center rejects the score', async () => {
+    vi.stubEnv('VITE_APP_TARGET', 'apps-in-toss');
+    vi.resetModules();
+    appsInTossSdk.isMinVersionSupported.mockReturnValue(true);
+    appsInTossSdk.submitGameCenterLeaderBoardScore.mockResolvedValue({ statusCode: 'LEADERBOARD_NOT_FOUND' });
+    window.ReactNativeWebView = { postMessage: vi.fn() };
+    const { getLeaderboardQuota, readLeaderboardEntries, submitScore } = await import('./leaderboard');
+
+    const result = await submitScore(777);
+
+    expect(result.ok).toBe(false);
+    expect(result.reason).toContain('리더보드가 아직 설정');
+    expect(getLeaderboardQuota()).toMatchObject({ remaining: DAILY_LEADERBOARD_SUBMISSIONS });
+    expect(readLeaderboardEntries()).toEqual([]);
+  });
+
+  it('opens the Apps in Toss Game Center leaderboard when supported', async () => {
+    vi.stubEnv('VITE_APP_TARGET', 'apps-in-toss');
+    vi.resetModules();
+    appsInTossSdk.isMinVersionSupported.mockReturnValue(true);
+    window.ReactNativeWebView = { postMessage: vi.fn() };
+    const { openLeaderboardView } = await import('./leaderboard');
+
+    await expect(openLeaderboardView()).resolves.toEqual({ opened: true, fallback: false });
+    expect(appsInTossSdk.openGameCenterLeaderboard).toHaveBeenCalledTimes(1);
+  });
+
+  it('falls back to the local leaderboard view when Game Center is unavailable', async () => {
+    await expect(openLeaderboardView()).resolves.toEqual({ opened: false, fallback: true });
+    expect(appsInTossSdk.openGameCenterLeaderboard).not.toHaveBeenCalled();
   });
 
   it('disables leaderboard submissions for the ONE store target', async () => {

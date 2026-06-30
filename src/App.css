@@ -6,6 +6,7 @@ html,
 body,
 #root {
   min-height: 100%;
+  width: 100%;
   margin: 0;
 }
 
@@ -28,6 +29,7 @@ button:disabled {
 
 .app-shell {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -39,19 +41,26 @@ button:disabled {
 
 .phone-frame {
   position: relative;
+  --ait-safe-area-top: 0px;
+  --ait-safe-area-right: 0px;
+  --ait-safe-area-bottom: 0px;
+  --ait-safe-area-left: 0px;
   width: min(100vw, 430px);
   min-height: 100vh;
+  min-height: 100dvh;
+  height: 100vh;
+  height: 100dvh;
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto minmax(0, 1fr);
   background: #f7f8fa;
 }
 
 .hud {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 128px;
+  grid-template-columns: minmax(0, 1fr) minmax(112px, 128px);
   align-items: center;
-  gap: 12px;
-  padding: max(16px, env(safe-area-inset-top)) 18px 14px;
+  gap: 10px;
+  padding: 16px 18px 14px;
   background: #ffffff;
   color: #191f28;
   border-bottom: 1px solid rgba(229, 232, 235, 0.9);
@@ -60,25 +69,24 @@ button:disabled {
 
 .order-main {
   min-width: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
 }
 
 .order-main strong {
-  display: inline-block;
-  max-width: calc(100% - 62px);
+  flex: 0 1 auto;
+  min-width: 0;
   color: #191f28;
   font-size: 24px;
   font-weight: 900;
   letter-spacing: 0;
   line-height: 1.1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  vertical-align: bottom;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .order-angle {
-  display: inline-block;
-  margin-left: 8px;
+  flex: 0 0 auto;
   color: #3182f6;
   font-size: 24px;
   font-weight: 900;
@@ -109,7 +117,7 @@ button:disabled {
 
 .playfield {
   position: relative;
-  min-height: 360px;
+  min-height: 0;
   overflow: hidden;
   background:
     linear-gradient(180deg, #f8fbff 0%, #eaf4ff 54%, #dcecff 100%);
@@ -203,7 +211,7 @@ button:disabled {
   display: block;
   width: 100%;
   height: 100%;
-  min-height: 360px;
+  min-height: 0;
   touch-action: none;
 }
 
@@ -488,7 +496,9 @@ button:disabled {
   align-items: center;
   justify-content: center;
   gap: 10px;
-  padding: 24px;
+  padding: max(24px, calc(var(--ait-safe-area-top) + 24px)) max(24px, calc(var(--ait-safe-area-right) + 24px))
+    max(24px, calc(env(safe-area-inset-bottom) + var(--ait-safe-area-bottom) + 24px))
+    max(24px, calc(var(--ait-safe-area-left) + 24px));
   color: #ffffff;
   background: rgba(15, 23, 42, 0.78);
   text-align: center;
@@ -543,7 +553,9 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 18px;
+  padding: max(18px, calc(var(--ait-safe-area-top) + 18px)) max(18px, calc(var(--ait-safe-area-right) + 18px))
+    max(18px, calc(env(safe-area-inset-bottom) + var(--ait-safe-area-bottom) + 18px))
+    max(18px, calc(var(--ait-safe-area-left) + 18px));
   background: rgba(15, 23, 42, 0.52);
   backdrop-filter: blur(10px);
 }
@@ -678,7 +690,8 @@ button:disabled {
   }
 
   .phone-frame {
-    min-height: min(860px, calc(100vh - 48px));
+    min-height: min(860px, calc(100dvh - 48px));
+    height: min(860px, calc(100dvh - 48px));
     border-radius: 8px;
     overflow: hidden;
     box-shadow: 0 28px 80px rgba(0, 0, 0, 0.35);

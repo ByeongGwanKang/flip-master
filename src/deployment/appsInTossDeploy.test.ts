@@ -48,6 +48,12 @@ describe('Apps in Toss deployment configuration', () => {
     expect(config).toContain('allowsBackForwardNavigationGestures: false');
   });
 
+  it('uses relative asset paths inside Apps in Toss WebView bundles', () => {
+    const viteConfig = readWorkspaceFile('vite.config.ts');
+
+    expect(viteConfig).toContain("base: './'");
+  });
+
   it('locks pinch zoom while keeping viewport-fit cover for safe areas', () => {
     const indexHtml = readWorkspaceFile('index.html');
 

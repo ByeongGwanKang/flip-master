@@ -1,4 +1,9 @@
-import { LEADERBOARD_ENABLED } from '../config/appTarget';
+import {
+  isMinVersionSupported,
+  openGameCenterLeaderboard as openAppsInTossGameCenterLeaderboard,
+  submitGameCenterLeaderBoardScore,
+} from '@apps-in-toss/web-framework';
+import { APP_TARGET, LEADERBOARD_ENABLED } from '../config/appTarget';
 import { HIGH_SCORE_KEY } from '../game/constants';
 
 export const LEADERBOARD_ENTRIES_KEY = 'flip-master-leaderboard-entries';
@@ -30,14 +35,24 @@ type GenericLeaderboardProvider = {
   };
 };
 
+type SubmitGameCenterStatus = 'SUCCESS' | 'LEADERBOARD_NOT_FOUND' | 'PROFILE_NOT_FOUND' | 'UNPARSABLE_SCORE';
+
 declare global {
   interface Window {
+    ReactNativeWebView?: {
+      postMessage?: (message: string) => void;
+    };
     AppsInToss?: GenericLeaderboardProvider;
     FlipMasterLeaderboard?: {
       submitScore?: (score: number) => void | Promise<void>;
     };
   }
 }
+
+const GAME_CENTER_MIN_VERSION = {
+  android: '5.221.0',
+  ios: '5.221.0',
+} as const;
 
 function todayKey(date = new Date()) {
   const year = date.getFullYear();
@@ -83,6 +98,74 @@ function writeStoredQuota(quota: StoredQuota) {
 
 function resolveSubmitProvider() {
   return window.FlipMasterLeaderboard?.submitScore ?? window.AppsInToss?.leaderboard?.submitScore;
+}
+
+function hasNativeBridge() {
+  return typeof window.ReactNativeWebView?.postMessage === 'function';
+}
+
+function canUseAppsInTossGameCenter() {
+  if (APP_TARGET !== 'apps-in-toss' || !hasNativeBridge()) {
+    return false;
+  }
+
+  try {
+    return isMinVersionSupported(GAME_CENTER_MIN_VERSION);
+  } catch {
+    return false;
+  }
+}
+
+function formatGameCenterFailure(statusCode?: SubmitGameCenterStatus) {
+  if (!statusCode) {
+    return '토스앱 버전이 게임센터 리더보드를 지원하지 않아요.';
+  }
+  if (statusCode === 'LEADERBOARD_NOT_FOUND') {
+    return '앱인토스 게임센터 리더보드가 아직 설정 또는 승인되지 않았어요. 콘솔에서 게임 카테고리와 리더보드 연결 상태를 확인해 주세요.';
+  }
+  if (statusCode === 'PROFILE_NOT_FOUND') {
+    return '앱인토스 게임 프로필이 아직 준비되지 않았어요. 콘솔 게임센터 설정을 확인해 주세요.';
+  }
+  if (statusCode === 'UNPARSABLE_SCORE') {
+    return '점수 형식이 올바르지 않아 리더보드에 등록하지 못했어요.';
+  }
+  return '앱인토스 게임센터 점수 등록에 실패했어요.';
+}
+
+async function submitAppsInTossGameCenterScore(score: number) {
+  if (!canUseAppsInTossGameCenter()) {
+    return { attempted: false, ok: false as const };
+  }
+
+  try {
+    const result = await submitGameCenterLeaderBoardScore({ score: String(score) });
+    return {
+      attempted: true,
+      ok: result?.statusCode === 'SUCCESS',
+      statusCode: result?.statusCode as SubmitGameCenterStatus | undefined,
+    };
+  } catch (error) {
+    console.warn('[Apps in Toss Game Center] submit failed:', error);
+    return { attempted: true, ok: false as const };
+  }
+}
+
+export async function openLeaderboardView() {
+  if (!isLeaderboardEnabled()) {
+    return { opened: false, fallback: true };
+  }
+
+  if (!canUseAppsInTossGameCenter()) {
+    return { opened: false, fallback: true };
+  }
+
+  try {
+    await openAppsInTossGameCenterLeaderboard();
+    return { opened: true, fallback: false };
+  } catch (error) {
+    console.warn('[Apps in Toss Game Center] open failed:', error);
+    return { opened: false, fallback: true };
+  }
 }
 
 export function isLeaderboardEnabled() {
@@ -141,10 +224,20 @@ export async function submitScore(score: number) {
     };
   }
 
-  const providerSubmit = resolveSubmitProvider();
+  const appsInTossSubmission = await submitAppsInTossGameCenterScore(score);
+  if (appsInTossSubmission.attempted && !appsInTossSubmission.ok) {
+    return {
+      ok: false,
+      reason: formatGameCenterFailure(appsInTossSubmission.statusCode),
+      quota,
+      entries: readLeaderboardEntries(),
+    };
+  }
+
+  const providerSubmit = appsInTossSubmission.ok ? null : resolveSubmitProvider();
   if (providerSubmit) {
     await providerSubmit(score);
-  } else {
+  } else if (!appsInTossSubmission.ok) {
     console.log('[Leaderboard fallback] submitScore:', score);
   }
 

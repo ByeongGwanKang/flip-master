@@ -7,6 +7,7 @@ import type { DebugInfo as RoundSnapshot, FoodBody, GamePhase, GripState, Judgem
 import { playFeedback, playUiSound, triggerHaptic } from './integrations/feedback';
 import {
   getLeaderboardQuota,
+  openLeaderboardView,
   readHighScore,
   readLeaderboardEntries,
   submitScore,
@@ -14,6 +15,7 @@ import {
   type LeaderboardEntry,
   type LeaderboardQuota,
 } from './integrations/leaderboard';
+import { readSafeAreaInsets, subscribeSafeAreaInsets } from './integrations/safeArea';
 
 type FeedbackCue = {
   id: number;
@@ -434,7 +436,7 @@ function GameCanvas({
         context.fillStyle = '#ffffff';
         context.font = '700 20px system-ui, sans-serif';
         context.textAlign = 'center';
-        context.fillText('팬 손잡이를 잡고 움직이세요', width / 2, height / 2);
+        context.fillText('팬 손잡이를 잡고 움직이세요', width / 2, height * 0.42);
       }
 
       frame = window.requestAnimationFrame(render);
@@ -575,20 +577,26 @@ export default function App() {
   const [submitMessage, setSubmitMessage] = useState('');
   const [isSubmittingScore, setIsSubmittingScore] = useState(false);
   const [scoreSubmittedThisGame, setScoreSubmittedThisGame] = useState(false);
+  const [safeAreaInsets, setSafeAreaInsets] = useState(() => readSafeAreaInsets());
 
   const refreshLeaderboard = useCallback(() => {
     setLeaderboardEntries(readLeaderboardEntries());
     setQuota(getLeaderboardQuota());
   }, []);
 
-  const openLeaderboard = useCallback(() => {
+  const openLeaderboard = useCallback(async () => {
     if (!LEADERBOARD_ENABLED) {
       return;
     }
     playUiSound('button');
     refreshLeaderboard();
-    setLeaderboardOpen(true);
+    const result = await openLeaderboardView();
+    if (result.fallback) {
+      setLeaderboardOpen(true);
+    }
   }, [refreshLeaderboard]);
+
+  useEffect(() => subscribeSafeAreaInsets(setSafeAreaInsets), []);
 
   const startGame = useCallback(() => {
     playUiSound('start');
@@ -718,7 +726,17 @@ export default function App() {
 
   return (
     <main className="app-shell">
-      <section className="phone-frame">
+      <section
+        className="phone-frame"
+        style={
+          {
+            '--ait-safe-area-top': `${safeAreaInsets.top}px`,
+            '--ait-safe-area-right': `${safeAreaInsets.right}px`,
+            '--ait-safe-area-bottom': `${safeAreaInsets.bottom}px`,
+            '--ait-safe-area-left': `${safeAreaInsets.left}px`,
+          } as CSSProperties
+        }
+      >
         <header className="hud">
           <div className="order-main">
             <strong>{order.food.label}</strong>

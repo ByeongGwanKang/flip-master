@@ -1,11 +1,12 @@
 {
   "name": "apps-in-toss-flip-game",
   "private": true,
-  "version": "0.0.1",
+  "version": "0.0.4",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "ait build",
+    "build:web": "tsc && vite build",
     "build:onestore": "tsc && vite build --mode onestore",
     "build:apps-in-toss": "tsc && vite build --mode apps-in-toss",
     "test": "vitest run",
