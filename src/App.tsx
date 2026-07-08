@@ -4,7 +4,8 @@ import { GAME_SECONDS, HANDLE_END, HANDLE_START, PAN_HOME_BOTTOM_OFFSET, PAN_SUR
 import { calculateGestureBonus, calculatePanHomeX, clamp, clampPanX, createRoundOrder, pushGestureSample, resetBodies } from './game/physics';
 import { calculateScoreDelta, getLandingShakeLevel, makeRoundResult } from './game/scoring';
 import type { DebugInfo as RoundSnapshot, FoodBody, GamePhase, GripState, Judgement, Order, PanBody, RoundResult } from './game/types';
-import { playFeedback, playUiSound, triggerHaptic } from './integrations/feedback';
+import { closeAppView, disableNativeBackGestures, subscribeNativeExitIntent } from './integrations/appLifecycle';
+import { isSoundEnabled, pauseAllSounds, playFeedback, playUiSound, setSoundEnabled, triggerHaptic } from './integrations/feedback';
 import {
   getLeaderboardQuota,
   openLeaderboardView,
@@ -578,6 +579,8 @@ export default function App() {
   const [isSubmittingScore, setIsSubmittingScore] = useState(false);
   const [scoreSubmittedThisGame, setScoreSubmittedThisGame] = useState(false);
   const [safeAreaInsets, setSafeAreaInsets] = useState(() => readSafeAreaInsets());
+  const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
+  const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
 
   const refreshLeaderboard = useCallback(() => {
     setLeaderboardEntries(readLeaderboardEntries());
@@ -596,7 +599,61 @@ export default function App() {
     }
   }, [refreshLeaderboard]);
 
+  const toggleSound = useCallback(() => {
+    const nextSoundOn = !soundOn;
+    setSoundEnabled(nextSoundOn);
+    setSoundOn(nextSoundOn);
+
+    if (nextSoundOn) {
+      playUiSound('button');
+    }
+  }, [soundOn]);
+
+  const requestExitConfirmation = useCallback(() => {
+    pauseAllSounds();
+    setLeaderboardOpen(false);
+    setExitConfirmOpen(true);
+  }, []);
+
+  const cancelExit = useCallback(() => {
+    setExitConfirmOpen(false);
+    playUiSound('button');
+  }, []);
+
+  const confirmExit = useCallback(async () => {
+    pauseAllSounds();
+    const closed = await closeAppView();
+
+    if (!closed) {
+      setExitConfirmOpen(false);
+    }
+  }, []);
+
   useEffect(() => subscribeSafeAreaInsets(setSafeAreaInsets), []);
+
+  useEffect(() => {
+    void disableNativeBackGestures();
+    return subscribeNativeExitIntent(requestExitConfirmation);
+  }, [requestExitConfirmation]);
+
+  useEffect(() => {
+    const pauseForBackground = () => pauseAllSounds();
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        pauseAllSounds();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('blur', pauseForBackground);
+    window.addEventListener('pagehide', pauseForBackground);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('blur', pauseForBackground);
+      window.removeEventListener('pagehide', pauseForBackground);
+    };
+  }, []);
 
   const startGame = useCallback(() => {
     playUiSound('start');
@@ -774,6 +831,9 @@ export default function App() {
                   리더보드
                 </button>
               )}
+              <button className="sound-setting-action" type="button" aria-pressed={!soundOn} onClick={toggleSound}>
+                {soundOn ? '사운드 ON' : '사운드 OFF'}
+              </button>
             </div>
           )}
           {particles.length > 0 && (
@@ -827,6 +887,9 @@ export default function App() {
                 <button className="ghost-action" onClick={startGame}>
                   다시 하기
                 </button>
+                <button className="sound-setting-action" type="button" aria-pressed={!soundOn} onClick={toggleSound}>
+                  {soundOn ? '사운드 ON' : '사운드 OFF'}
+                </button>
               </div>
             </div>
           )}
@@ -866,6 +929,23 @@ export default function App() {
               <button className="secondary-action wide-action" onClick={() => setLeaderboardOpen(false)}>
                 닫기
               </button>
+            </div>
+          </section>
+        )}
+
+        {exitConfirmOpen && (
+          <section className="modal-backdrop" aria-label="종료 확인">
+            <div className="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="exit-confirm-title">
+              <strong id="exit-confirm-title">Flip Master를 종료할까요?</strong>
+              <p>진행 중인 게임은 저장되지 않아요.</p>
+              <div className="confirm-actions">
+                <button className="secondary-action" type="button" onClick={cancelExit}>
+                  닫기
+                </button>
+                <button className="danger-action" type="button" onClick={confirmExit}>
+                  종료하기
+                </button>
+              </div>
             </div>
           </section>
         )}

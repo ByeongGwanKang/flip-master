@@ -60,7 +60,9 @@ button:disabled {
   grid-template-columns: minmax(0, 1fr) minmax(112px, 128px);
   align-items: center;
   gap: 10px;
-  padding: 16px 18px 14px;
+  padding: clamp(16px, calc(var(--ait-safe-area-top) + 16px), 72px)
+    max(18px, calc(var(--ait-safe-area-right) + 18px)) 14px
+    max(18px, calc(var(--ait-safe-area-left) + 18px));
   background: #ffffff;
   color: #191f28;
   border-bottom: 1px solid rgba(229, 232, 235, 0.9);
@@ -82,7 +84,9 @@ button:disabled {
   font-weight: 900;
   letter-spacing: 0;
   line-height: 1.1;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .order-angle {
@@ -262,8 +266,19 @@ button:disabled {
 }
 
 .start-overlay .primary-action,
-.start-overlay .secondary-action {
+.start-overlay .secondary-action,
+.start-overlay .sound-setting-action {
   width: min(220px, 100%);
+}
+
+.sound-setting-action {
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid rgba(232, 243, 255, 0.28);
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.42);
+  color: #ffffff;
+  font-weight: 800;
 }
 
 .result-overlay small {
@@ -512,7 +527,8 @@ button:disabled {
 
 .result-actions .primary-action,
 .result-actions .secondary-action,
-.result-actions .ghost-action {
+.result-actions .ghost-action,
+.result-actions .sound-setting-action {
   width: 100%;
 }
 
@@ -571,6 +587,48 @@ button:disabled {
   background: #ffffff;
   color: #191f28;
   box-shadow: 0 24px 60px rgba(15, 23, 42, 0.26);
+}
+
+.confirm-modal {
+  width: min(100%, 340px);
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #191f28;
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.26);
+}
+
+.confirm-modal strong {
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.confirm-modal p {
+  margin: 0;
+  color: #6b7684;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.danger-action {
+  min-height: 46px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 8px;
+  background: #ef4444;
+  color: #ffffff;
+  font-weight: 800;
+  box-shadow: 0 10px 24px rgba(239, 68, 68, 0.24);
 }
 
 .modal-header {

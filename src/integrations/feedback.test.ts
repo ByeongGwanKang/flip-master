@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { playFeedback, playUiSound, triggerHaptic } from './feedback';
+import { isSoundEnabled, pauseAllSounds, playFeedback, playUiSound, setSoundEnabled, triggerHaptic } from './feedback';
 
 describe('feedback adapter', () => {
   const play = vi.fn(() => Promise.resolve());
@@ -23,6 +23,7 @@ describe('feedback adapter', () => {
   }
 
   afterEach(() => {
+    localStorage.clear();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -65,6 +66,36 @@ describe('feedback adapter', () => {
     playUiSound('gameOver');
 
     expect(play).toHaveBeenCalledTimes(4);
+  });
+
+  it('lets users mute all sound playback', () => {
+    stubAudio();
+    const playSound = vi.fn();
+    vi.stubGlobal('window', {
+      AppsInToss: {
+        feedback: {
+          playSound,
+        },
+      },
+    });
+
+    setSoundEnabled(false);
+    playUiSound('start');
+    playFeedback('Perfect');
+
+    expect(isSoundEnabled()).toBe(false);
+    expect(play).not.toHaveBeenCalled();
+    expect(playSound).not.toHaveBeenCalled();
+  });
+
+  it('pauses cached sounds for backgrounding and page transitions', () => {
+    stubAudio();
+
+    playUiSound('button');
+    pause.mockClear();
+    pauseAllSounds();
+
+    expect(pause).toHaveBeenCalled();
   });
 
   it('keeps development console logs for missing platform hooks', () => {

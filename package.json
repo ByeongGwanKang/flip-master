@@ -20,6 +20,7 @@
     "android:build:release": "cd android && .\\gradlew.bat bundleRelease"
   },
   "dependencies": {
+    "@apps-in-toss/bridge-core": "2.9.2",
     "@apps-in-toss/web-framework": "^2.9.2",
     "@capacitor/core": "^6.2.1",
     "@vitejs/plugin-react": "^4.3.4",

@@ -46,6 +46,27 @@ const VOLUMES: Record<SoundKind, number> = {
 };
 
 const audioCache = new Map<SoundKind, HTMLAudioElement>();
+export const SOUND_ENABLED_KEY = 'flip-master-sound-enabled';
+
+export function isSoundEnabled() {
+  try {
+    return localStorage.getItem(SOUND_ENABLED_KEY) !== 'false';
+  } catch {
+    return true;
+  }
+}
+
+export function setSoundEnabled(enabled: boolean) {
+  try {
+    localStorage.setItem(SOUND_ENABLED_KEY, String(enabled));
+  } catch {
+    // Storage can be unavailable in embedded or private WebViews.
+  }
+
+  if (!enabled) {
+    pauseAllSounds();
+  }
+}
 
 function getAudio(kind: SoundKind) {
   if (typeof Audio === 'undefined') {
@@ -65,6 +86,10 @@ function getAudio(kind: SoundKind) {
 }
 
 function playLocalSound(kind: SoundKind) {
+  if (!isSoundEnabled()) {
+    return;
+  }
+
   const audio = getAudio(kind);
   if (!audio) {
     return;
@@ -85,11 +110,23 @@ function playLocalSound(kind: SoundKind) {
   }
 }
 
+export function pauseAllSounds() {
+  audioCache.forEach((audio) => {
+    try {
+      audio.pause();
+      audio.currentTime = 0;
+    } catch {
+      // Stopping sound must not interrupt gameplay or page lifecycle handling.
+    }
+  });
+}
+
 export function playFeedback(kind: FeedbackKind) {
   const sdkPlaySound = (window as Window & { AppsInToss?: AppsInTossFeedback }).AppsInToss?.feedback?.playSound;
+  const soundEnabled = isSoundEnabled();
   playLocalSound(kind);
 
-  if (sdkPlaySound) {
+  if (soundEnabled && sdkPlaySound) {
     return sdkPlaySound(kind);
   }
 

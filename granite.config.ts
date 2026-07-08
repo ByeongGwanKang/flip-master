@@ -3,9 +3,9 @@ import { defineConfig } from '@apps-in-toss/web-framework/config';
 export default defineConfig({
   appName: 'flip-master',
   brand: {
-    displayName: 'Flip Master',
+    displayName: '플립 마스터',
     primaryColor: '#ef4444',
-    icon: 'flip-master',
+    icon: 'https://static.toss.im/appsintoss/18577/840cc3eb-06a0-48a5-8cea-adf9ac6f9eff.png',
   },
   permissions: [],
   web: {
@@ -17,7 +17,7 @@ export default defineConfig({
     },
   },
   webViewProps: {
-    type: 'partner',
+    type: 'game',
     bounces: false,
     pullToRefreshEnabled: false,
     overScrollMode: 'never',
